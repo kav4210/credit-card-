@@ -27,8 +27,9 @@ jobs:
           python-version: "3.13"
           cache: pip
       - name: Train a quick synthetic model (artifacts/ is gitignored)
+        # Use the same pinned versions as the Lambda image, or the pickle will not load there.
         run: |
-          pip install -r requirements.txt
+          pip install -r requirements-lambda.txt matplotlib
           python train.py --synthetic --out artifacts
       - name: Build the Lambda container image
         run: docker build -t fraud-lambda .
