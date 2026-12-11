@@ -1,5 +1,7 @@
 # Credit Card Fraud Detection
 
+![CI](https://github.com/kav4210/credit-card-/actions/workflows/ci.yml/badge.svg)
+
 Fraud detection on the ULB credit card dataset (284,807 transactions, 492 frauds, 0.17%). Because fraud is rare, models are compared on **precision-recall AUC (PR-AUC)**, not accuracy or ROC-AUC. A random guesser scores about 0.0017 on this metric.
 
 The focus is **honest evaluation**: a result only counts if it survives de-duplication, a locked test set, paired comparisons and a time-split check.
@@ -50,6 +52,9 @@ pytest tests                                               # handler tests, no d
 docker build -t fraud-lambda .
 ```
 The image uses Python 3.13 because the model is pickled with scikit-learn 1.9.1, which has no Python 3.12 wheel. `requirements-lambda.txt` pins the exact versions the model was trained with; a mismatched scikit-learn loads the pickle with an `InconsistentVersionWarning`. Use 2048 MB memory; at 1024 MB cold start exceeded the 10 s init limit.
+
+## CI
+`.github/workflows/ci.yml` runs on every push and pull request: the pytest suite on Python 3.13, then it trains a synthetic model, builds the Lambda container image, starts it with the Runtime Interface Emulator that ships in the AWS base image, and posts a test transaction to it (`scripts/smoke_test.py`). The smoke test checks the response shape, not model quality.
 
 ## Cost-based threshold
 `train.py` also tunes the decision threshold under a 100-to-1 missed-fraud-to-false-alarm cost assumption (changeable with `--cost-fn` and `--cost-fp`). On the original single split this lifted recall from about 79% to 88%. That split holds only 99 frauds, so precision at the tuned threshold is unstable (62% on one run, 32% after de-duplication). Treat the threshold as an illustration of the method.

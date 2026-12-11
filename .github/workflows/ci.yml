@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pytest tests -q
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Train a quick synthetic model (artifacts/ is gitignored)
+        run: |
+          pip install -r requirements.txt
+          python train.py --synthetic --out artifacts
+      - name: Build the Lambda container image
+        run: docker build -t fraud-lambda .
+      - name: Start the container and smoke test it
+        run: |
+          docker run -d --name fraud -p 9000:8080 fraud-lambda
+          for i in $(seq 1 30); do
+            curl -s -o /dev/null http://localhost:9000/ && break || sleep 1
+          done
+          python scripts/smoke_test.py
+      - name: Show container logs on failure
+        if: failure()
+        run: docker logs fraud
