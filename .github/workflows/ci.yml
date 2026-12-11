@@ -15,7 +15,7 @@ jobs:
           python-version: "3.13"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: pytest tests -q
+      - run: python -m pytest tests -q
 
   docker:
     needs: test
